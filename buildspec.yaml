@@ -1,0 +1,30 @@
+version: 0.2
+
+env:
+  variables:
+    FRONTEND_REPO: devops-pulse-frontend
+    BACKEND_REPO: devops-pulse-backend
+
+phases:
+  pre_build:
+    commands:
+      - echo Logging in to Amazon ECR
+      - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - ECR_URI=$ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+      - IMAGE_TAG=${CODEBUILD_RESOLVED_SOURCE_VERSION:0:7}
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_URI
+
+  build:
+    commands:
+      - echo Building frontend image
+      - docker build -t $FRONTEND_REPO:$IMAGE_TAG ./frontend
+      - echo Building backend image
+      - docker build -t $BACKEND_REPO:$IMAGE_TAG ./backend
+
+  post_build:
+    commands:
+      - docker tag $FRONTEND_REPO:$IMAGE_TAG $ECR_URI/$FRONTEND_REPO:$IMAGE_TAG
+      - docker tag $BACKEND_REPO:$IMAGE_TAG $ECR_URI/$BACKEND_REPO:$IMAGE_TAG
+      - docker push $ECR_URI/$FRONTEND_REPO:$IMAGE_TAG
+      - docker push $ECR_URI/$BACKEND_REPO:$IMAGE_TAG
+      - echo Docker images pushed successfully
