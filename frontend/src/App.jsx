@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
 import "./App.css";
 
 function App() {
@@ -66,6 +67,13 @@ function App() {
       </footer>
     </div>
   );
+}
+
+// Mount React application into the HTML root element
+const rootElement = document.getElementById("root");
+
+if (rootElement) {
+  createRoot(rootElement).render(<App />);
 }
 
 export default App;
